@@ -37,8 +37,6 @@ effect-size scores of every analysed node.
   be analysed
 - `rms::Dict{String,Float64}`: RMS-SOS, see [`sos_rms`](@ref)
 - `sd::Dict{String,Float64}`: the SD of the SOS, see [`sos_sd`](@ref)
-- `ses::Dict{String,Float64}`: see [`divergence_ses`](@ref)
-- `pval::Dict{String,Float64}`: see [`divergence_pval`](@ref)
 - `varying::Dict{String,Float64}`: the share of the node's occupied cells where the null
   model varies, the cells the SOS-based scores rest on
 - `sos::Dict{String,Vector{Float64}}`: the per-cell SOS
@@ -48,8 +46,6 @@ struct NodeMetrics <: AbstractNodeResult
     gnd::Dict{String,Float64}
     rms::Dict{String,Float64}
     sd::Dict{String,Float64}
-    ses::Dict{String,Float64}
-    pval::Dict{String,Float64}
     varying::Dict{String,Float64}
     sos::Dict{String,Vector{Float64}}
 end

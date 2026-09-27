@@ -106,8 +106,8 @@ end
 
 The divergence of every internal node of `tree`: its per-cell [`sos`](@ref), the
 original [`gnd`](@ref), and the effect-size scores [`sos_rms`](@ref) (`rms`, the
-recommended score), [`sos_sd`](@ref) (`sd`), [`divergence_ses`](@ref) (`ses`) and
-[`divergence_pval`](@ref) (`pval`), all from the same `nsims` draws of the null model.
+recommended score) and [`sos_sd`](@ref) (`sd`), all from the same `nsims` draws of the
+null model.
 `varying` is the share of each node's occupied cells where the null model varies, the
 cells the SOS-based scores rest on; `sqrt(varying) * rms` is the RMS-SOS over all
 occupied cells, with the others counted as 0.
@@ -136,8 +136,6 @@ function node_metrics(
     gndv = fill(NaN, N)
     rmsv = fill(NaN, N)
     sdv = fill(NaN, N)
-    sesv = fill(NaN, N)
-    pvalv = fill(NaN, N)
     varyv = fill(NaN, N)
     sosv = Vector{Vector{Float64}}(undef, N)
     done = Threads.Atomic{Int}(0)
@@ -147,14 +145,10 @@ function node_metrics(
         clade = view(assemblage; species=parentsp[i])
         occ = richness(clade) .> 0                        # focal clade's occupied cells
         sims = _simulate_descendants(clade, descsp[i]; nsims, rng=Xoshiro(seeds[i]))
-        me, sd = _moments(sims)
-        sosv[i] = _sos(sims, me, sd)
+        sosv[i] = sos(sims)
         gndv[i] = gnd(sims, occ)
         rmsv[i] = sos_rms(sosv[i])
         sdv[i] = sos_sd(sosv[i])
-        stat, nullstats = _msos_null(sims, me, sd, occ .& (sd .> 0))
-        sesv[i] = _ses(stat, nullstats)
-        pvalv[i] = _pval(stat, nullstats)
         varyv[i] = _varying_share(sosv[i], occ)
         _progress!(done, total, "node_metrics")
     end
@@ -163,8 +157,6 @@ function node_metrics(
     gnd_scores = Dict{String,Float64}()
     rms = Dict{String,Float64}()
     sds = Dict{String,Float64}()
-    ses = Dict{String,Float64}()
-    pval = Dict{String,Float64}()
     varying = Dict{String,Float64}()
     sos_scores = Dict{String,Vector{Float64}}()
     for i in 1:N
@@ -172,12 +164,10 @@ function node_metrics(
         analysable[i] || continue
         rms[nodevec[i]] = rmsv[i]
         sds[nodevec[i]] = sdv[i]
-        ses[nodevec[i]] = sesv[i]
-        pval[nodevec[i]] = pvalv[i]
         varying[nodevec[i]] = varyv[i]
         sos_scores[nodevec[i]] = sosv[i]
     end
-    return NodeMetrics(nodevec, gnd_scores, rms, sds, ses, pval, varying, sos_scores)
+    return NodeMetrics(nodevec, gnd_scores, rms, sds, varying, sos_scores)
 end
 
 """
@@ -188,20 +178,17 @@ end
 The divergent nodes of an analysis result, in the order they appear on the tree.
 
 For a `NodeMetrics`, `by` picks the score: `:rms` (RMS-SOS, the default; divergent above
-`threshold = 1.5`), `:pval` (below `threshold = 0.05`; being a significance, larger clades
-pass it more easily) or `:gnd` (above `threshold = 0.8`). A `NodeAnalysis` only has the
+`threshold = 1.5`) or `:gnd` (above `threshold = 0.8`). A `NodeAnalysis` only has the
 GND. For a plain Dict of node => score, the nodes above `threshold` come most divergent
 first, as there is no tree order. Nodes with a `NaN` score are never divergent.
 """
 function divergent_nodes(res::NodeMetrics; by=:rms, threshold=_default_threshold(by))
     if by == :rms
         return _intreeorder(res, res.rms, >(threshold))
-    elseif by == :pval
-        return _intreeorder(res, res.pval, <(threshold))
     elseif by == :gnd
         return _intreeorder(res, res.gnd, >(threshold))
     else
-        throw(ArgumentError("`by` must be :rms, :pval or :gnd; got $(repr(by))"))
+        throw(ArgumentError("`by` must be :rms or :gnd; got $(repr(by))"))
     end
 end
 function divergent_nodes(res::NodeAnalysis; threshold=0.8)
@@ -212,11 +199,7 @@ function divergent_nodes(scores::AbstractDict; threshold=0.8)
     return sort!(nodes; by=node -> (-scores[node], node))
 end
 
-function _default_threshold(by)
-    by == :rms && return 1.5
-    by == :pval && return 0.05
-    return 0.8
-end
+_default_threshold(by) = by == :rms ? 1.5 : 0.8
 
 # The nodes of `res`, in tree order, whose score passes `isdivergent` (NaN scores excluded)
 function _intreeorder(res, scores, isdivergent)
@@ -237,7 +220,7 @@ default_score(::NodeAnalysis) = :gnd
     node_scores(res, by=default_score(res)) -> Dict{String,Float64}
 
 The per-node scores `by` of an analysis result, as a Dict of node name => score: `:rms`,
-`:sd`, `:ses`, `:pval`, `:gnd` or `:varying` for a [`NodeMetrics`](@ref), `:gnd` for a
+`:sd`, `:gnd` or `:varying` for a [`NodeMetrics`](@ref), `:gnd` for a
 [`NodeAnalysis`](@ref).
 """
 function node_scores(res::AbstractNodeResult, by::Symbol=default_score(res))
@@ -252,14 +235,12 @@ end
 """
     most_divergent(res, nodes=res.nodes; by=default_score(res)) -> String
 
-The node of `nodes` with the most divergent score `by` (see [`node_scores`](@ref)): the
-lowest for `:pval`, the highest for the other scores. Nodes with no score or a `NaN` score
-are left out.
+The node of `nodes` with the highest score `by` (see [`node_scores`](@ref)). Nodes with no
+score or a `NaN` score are left out.
 """
 function most_divergent(res::AbstractNodeResult, nodes=res.nodes; by=default_score(res))
     scores = node_scores(res, by)
     scored = [n for n in nodes if haskey(scores, n) && !isnan(scores[n])]
     isempty(scored) && throw(ArgumentError("None of `nodes` has a `$by` score"))
-    pick = by === :pval ? argmin : argmax
-    return pick(n -> scores[n], scored)
+    return argmax(n -> scores[n], scored)
 end
