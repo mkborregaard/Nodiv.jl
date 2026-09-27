@@ -1,5 +1,5 @@
-# The result types before they carried the node order (and, for `NodeMetrics`, the
-# share of varying cells). Without a tree the nodes are taken in alphabetical order.
+# The result type before it carried the node order. Without a tree the nodes are taken
+# in alphabetical order.
 function NodeAnalysis(gnd::AbstractDict, sos::AbstractDict)
     Base.depwarn(
         "`NodeAnalysis(gnd, sos)` is deprecated; use `NodeAnalysis(nodes, gnd, sos)` " *
@@ -7,24 +7,6 @@ function NodeAnalysis(gnd::AbstractDict, sos::AbstractDict)
         :NodeAnalysis,
     )
     return NodeAnalysis(sort!(collect(keys(gnd))), gnd, sos)
-end
-
-function NodeMetrics(
-    gnd::AbstractDict,
-    rms::AbstractDict,
-    sd::AbstractDict,
-    ses::AbstractDict,
-    pval::AbstractDict,
-    sos::AbstractDict,
-)
-    Base.depwarn(
-        "`NodeMetrics(gnd, rms, sd, ses, pval, sos)` is deprecated; use " *
-        "`NodeMetrics(nodes, gnd, rms, sd, ses, pval, varying, sos)`. " *
-        "The share of varying cells is unknown here and set to NaN.",
-        :NodeMetrics,
-    )
-    varying = Dict{String,Float64}(n => NaN for n in keys(sos))
-    return NodeMetrics(sort!(collect(keys(gnd))), gnd, rms, sd, ses, pval, varying, sos)
 end
 
 # Renamed metrics
@@ -60,20 +42,6 @@ function calculate_GND_spatial(sims, occupied=_occupied(sims))
     idx = findall(occupied)
     isempty(idx) && return NaN
     return std([isfinite(sos_scores[j]) ? sos_scores[j] : 0.0 for j in idx])
-end
-
-function calculate_GND_ses(sims, occupied=_occupied(sims))
-    Base.depwarn(
-        "`calculate_GND_ses` is deprecated; use `divergence_ses`.", :calculate_GND_ses
-    )
-    return _ses(_msos_null(sims, occupied)...)
-end
-
-function calculate_GND_pval(sims, occupied=_occupied(sims))
-    Base.depwarn(
-        "`calculate_GND_pval` is deprecated; use `divergence_pval`.", :calculate_GND_pval
-    )
-    return _pval(_msos_null(sims, occupied)...)
 end
 
 # The serial analysis that recreates `Node_analysis` of the nodiv R package
