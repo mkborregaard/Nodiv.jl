@@ -51,9 +51,10 @@ function _sos_distances(
     return D
 end
 
-# |r| between the columns of `sosmat`, each pair over the cells where both are defined; 0
-# for a pair sharing fewer than `minoverlap` such cells, or with a constant column there
-function _abs_correlations(sosmat, method, minoverlap)
+# r between the columns of `sosmat`, each pair over the cells where both are defined; 0 for
+# a pair sharing fewer than `minoverlap` such cells, or with a constant column there. The
+# diagonal is 0.
+function _correlations(sosmat, method, minoverlap)
     corfun = method === :pearson ? cor : corspearman
     n = size(sosmat, 2)
     S = zeros(n, n)
@@ -62,16 +63,20 @@ function _abs_correlations(sosmat, method, minoverlap)
         ok = .!(isnan.(a) .| isnan.(b))          # shared finite == shared occupied cells
         count(ok) < minoverlap && continue
         r = corfun(a[ok], b[ok])
-        S[i, j] = S[j, i] = isnan(r) ? 0.0 : abs(r)  # constant column -> r is NaN -> 0
+        S[i, j] = S[j, i] = isnan(r) ? 0.0 : r  # constant column -> r is NaN -> 0
     end
     return S
 end
 
-# |cos| between the columns of `sosmat`, with the cells where an SOS is not defined taken as
-# 0, i.e. as showing no divergence. Cells that are 0 in both columns add nothing, so each
-# pair is in effect compared over the union of its cells. A column with no SOS anywhere has
-# similarity 0 to all others.
-function _abs_cosines(sosmat)
+function _abs_correlations(sosmat, method, minoverlap)
+    return abs.(_correlations(sosmat, method, minoverlap))
+end
+
+# cos between the columns of `sosmat`, with the cells where an SOS is not defined taken as 0,
+# i.e. as showing no divergence. Cells that are 0 in both columns add nothing, so each pair
+# is in effect compared over the union of its cells. A column with no SOS anywhere has
+# similarity 0 to all others. The diagonal is 0.
+function _cosines(sosmat)
     Z = map(x -> isnan(x) ? 0.0 : Float64(x), sosmat)
     norms = vec(sqrt.(sum(abs2, Z; dims=1)))
     G = Z' * Z
@@ -79,9 +84,16 @@ function _abs_cosines(sosmat)
     S = zeros(n, n)
     for i in 1:n, j in (i + 1):n
         denom = norms[i] * norms[j]
-        S[i, j] = S[j, i] = denom == 0 ? 0.0 : min(abs(G[i, j]) / denom, 1.0)
+        S[i, j] = S[j, i] = denom == 0 ? 0.0 : clamp(G[i, j] / denom, -1.0, 1.0)
     end
     return S
+end
+
+_abs_cosines(sosmat) = abs.(_cosines(sosmat))
+
+# The signed similarities of `sos_distances`' `method`, before the absolute value is taken
+function _signed_similarities(sosmat, method, minoverlap)
+    return method === :cosine ? _cosines(sosmat) : _correlations(sosmat, method, minoverlap)
 end
 
 # Occupied-cell mask for `nodes`, columns aligned with their SOS vectors. Deterministic and
