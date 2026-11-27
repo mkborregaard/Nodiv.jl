@@ -31,6 +31,7 @@ export default_score, divergent_nodes, most_divergent, node_scores
 export sos_distances, sos_similarity, sos_ordination, SOSOrdination
 export sos_clusters, sos_cluster_sizes, SOSClusters
 export sos_similarity_communities, SOSCommunities
+export sos_consensus, SOSConsensus
 export plot_gnd, plot_node
 
 # Deprecated
@@ -45,6 +46,7 @@ include("analysis.jl")
 include("distances.jl")
 include("ordination.jl")
 include("grouping.jl")
+include("consensus.jl")
 include("recipes.jl")
 include("deprecated.jl")
 
