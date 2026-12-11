@@ -4,3 +4,6 @@ Manifest*.toml
 *.png
 *.jld2
 .DS_Store
+
+# built documentation
+docs/build/
