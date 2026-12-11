@@ -25,7 +25,7 @@ using StatsBase: corspearman, tiedrank
 export AbstractNodeResult, NodeAnalysis, NodeMetrics
 export clade_richness, get_clade, nodespecies, prune_to_shared!
 export simulate_descendants
-export divergence_pval, divergence_ses, gnd, sos, sos_rms, sos_sd
+export gnd, sos, sos_rms, sos_sd
 export node_analysis, node_metrics, process_node
 export default_score, divergent_nodes, most_divergent, node_scores
 export sos_distances, sos_similarity, sos_ordination, SOSOrdination
@@ -34,7 +34,7 @@ export sos_similarity_communities, SOSCommunities
 export plot_gnd, plot_node
 
 # Deprecated
-export calculate_GND, calculate_GND_pval, calculate_GND_rms, calculate_GND_ses
+export calculate_GND, calculate_GND_rms
 export calculate_GND_spatial, calculate_SOS, gnd_rms, gnd_spatial, node_based_analysis
 
 include("types.jl")

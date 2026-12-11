@@ -6,7 +6,7 @@
     res = node_metrics(assemblage, tree; nsims=99)
     @test Set(keys(res.gnd)) == Set(internal)
     @test Set(keys(res.sos)) == Set(TOY_ANALYSABLE)
-    for field in (:rms, :sd, :ses, :pval, :varying)
+    for field in (:rms, :sd, :varying)
         @test Set(keys(getfield(res, field))) == Set(TOY_ANALYSABLE)
     end
     @test all(isnan, res.gnd[n] for n in others)
@@ -14,11 +14,10 @@
         @test length(res.sos[n]) == nsites(assemblage)
         @test isnan(res.sos[n][1])  # every species present: the null cannot vary
         @test isnan(res.sos[n][30])  # empty site
-        @test all(isfinite, (res.gnd[n], res.rms[n], res.sd[n], res.pval[n]))
+        @test all(isfinite, (res.gnd[n], res.rms[n], res.sd[n]))
     end
     # clades X and Y live on opposite halves of the grid
     @test res.rms["root"] > 1.5
-    @test res.pval["root"] < 0.05
     @test res.nodes == internal
     @test sprint(show, res) == "NodeMetrics(11 internal nodes, 3 analysed, 30 cells)"
     for n in TOY_ANALYSABLE
@@ -69,14 +68,13 @@ end
     @test Set(divergent_nodes(res)) == above(res.rms, 1.5)
     @test Set(divergent_nodes(res; threshold=0)) == Set(TOY_ANALYSABLE)
     @test Set(divergent_nodes(res; by=:gnd)) == above(res.gnd, 0.8)
-    @test Set(divergent_nodes(res; by=:pval)) == Set(n for (n, p) in res.pval if p < 0.05)
     @test Set(divergent_nodes(res.gnd; threshold=0.5)) == above(res.gnd, 0.5)
-    @test_throws ArgumentError divergent_nodes(res; by=:ses)
+    @test_throws ArgumentError divergent_nodes(res; by=:sd)
 
     # the result types give the nodes in tree order
     divergent = divergent_nodes(res; threshold=0)
     @test divergent == filter(in(Set(TOY_ANALYSABLE)), res.nodes)
-    @test divergent_nodes(res; by=:pval, threshold=1.1) == divergent
+    @test divergent_nodes(res; by=:gnd, threshold=-1) == divergent
     # a plain Dict has no tree: most divergent first
     ranked = divergent_nodes(res.rms; threshold=0)
     @test issorted([res.rms[n] for n in ranked]; rev=true)
@@ -94,13 +92,14 @@ end
     @test default_score(res) == :rms
     @test default_score(ana) == :gnd
     @test node_scores(res) === res.rms
-    @test node_scores(res, :pval) === res.pval
+    @test node_scores(res, :sd) === res.sd
+    @test_throws ArgumentError node_scores(res, :pval)
     @test node_scores(ana) === ana.gnd
     @test_throws ArgumentError node_scores(res, :sos)
     @test_throws ArgumentError node_scores(ana, :rms)
 
     @test most_divergent(res) == argmax(n -> res.rms[n], TOY_ANALYSABLE)
-    @test most_divergent(res; by=:pval) == argmin(n -> res.pval[n], TOY_ANALYSABLE)
+    @test most_divergent(res; by=:gnd) == argmax(n -> res.gnd[n], TOY_ANALYSABLE)
     @test most_divergent(res, ["X", "Y"]) == argmax(n -> res.rms[n], ["X", "Y"])
     # nodes without a score are left out
     @test most_divergent(res, ["a", "X"]) == "X"
@@ -132,7 +131,7 @@ end
     a = node_metrics(assemblage, tree; nsims=30, rng=Xoshiro(11))
     b = node_metrics(assemblage, tree; nsims=30, rng=Xoshiro(11))
     c = node_metrics(assemblage, tree; nsims=30, rng=Xoshiro(12))
-    for field in (:gnd, :rms, :sd, :ses, :pval, :varying, :sos)
+    for field in (:gnd, :rms, :sd, :varying, :sos)
         @test isequal(getfield(a, field), getfield(b, field))
     end
     @test !isequal(a.sos, c.sos)

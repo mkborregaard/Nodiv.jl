@@ -4,12 +4,6 @@
     ana = @test_deprecated NodeAnalysis(gnd, sos)
     @test ana.nodes == ["a", "b"]
     @test divergent_nodes(ana) == ["b"]
-
-    one(x) = Dict("b" => x)
-    met = @test_deprecated NodeMetrics(gnd, one(2.0), one(1.0), one(3.0), one(0.01), sos)
-    @test met.nodes == ["a", "b"]
-    @test isnan(met.varying["b"])
-    @test divergent_nodes(met) == ["b"]
 end
 
 @testset "renamed metrics" begin
@@ -21,8 +15,6 @@ end
     @test @test_deprecated(calculate_GND(sims, occupied)) == gnd(sims, occupied)
     @test @test_deprecated(gnd_rms(sos(sims))) == sos_rms(sims)
     @test @test_deprecated(gnd_spatial(sos(sims))) == sos_sd(sims)
-    @test @test_deprecated(calculate_GND_ses(sims)) ≈ divergence_ses(sims)
-    @test @test_deprecated(calculate_GND_pval(sims)) ≈ divergence_pval(sims)
     # the old RMS over all occupied cells, a fixed cell counted as SOS = 0
     fixed = hcat(sims, fill(2.0, 41))
     @test @test_deprecated(calculate_GND_rms(fixed, trues(11))) ≈

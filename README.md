@@ -29,24 +29,20 @@ The results carry Monte Carlo noise; pass an `rng` (e.g. `node_metrics(assemblag
   The root-mean-square SOS over the cells where the null model varies, in units of null standard deviations: ≈ 1 means no divergence, > 1 means divergence.
   It is an effect size, so it is stable across replication counts and grid resolutions, and it resolves the strongly divergent nodes that GND compresses.
 - `sd`: the standard deviation of the SOS over the same cells, i.e. RMS-SOS without any uniform offset (see `sos_sd`).
-- `ses`: the standardised effect size of the divergence (see `divergence_ses`).
-  Useful within one analysis, but its magnitude inflates with clade size, so do **not** compare it across nodes or grains.
-- `pval`: a null-calibrated Monte Carlo significance (see `divergence_pval`).
-  Convenient as a threshold (`divergent_nodes(res; by=:pval)`), but, being a significance, larger clades clear a fixed cutoff more easily.
 - `gnd`: the original GND of Borregaard et al. (2014), retained for continuity (see `gnd`).
   GND is a logit-mean of per-cell *p*-values rather than an effect size.
   Its no-divergence baseline is ≈ 0.5 (not 0), its maximum is `1 − O(1/nsims)`, and it saturates, so the most divergent nodes pile up near the ceiling.
   Prefer `rms`.
 - `varying`: the share of the node's occupied cells where the null model varies (see below).
 
-The same scores can be computed from a simulation matrix (`simulate_descendants`) with `sos`, `sos_rms`, `sos_sd`, `divergence_ses`, `divergence_pval` and `gnd`.
+The same scores can be computed from a simulation matrix (`simulate_descendants`) with `sos`, `sos_rms`, `sos_sd` and `gnd`.
 `sos_rms` and `sos_sd` also take a cached SOS vector, e.g. `sos_rms(res.sos[node])`.
 
 ### Cells where the null model cannot vary
 
 In some occupied cells the null model cannot change the richness of the descendant clades.
 The clearest case is a cell holding every species of the parent clade: as the null model keeps each cell's richness, both descendants are then fully present in every draw.
-Such cells have no SOS (`NaN`), and RMS-SOS, the SD, the SES and the *P* value leave them out.
+Such cells have no SOS (`NaN`), and RMS-SOS and the SD leave them out.
 
 This can be unintuitive where the two clades co-occur fully.
 A cell holding every species of both daughters is, biologically, a place where they do not diverge, yet it does not lower RMS-SOS: the score describes only the cells where divergence can be detected.
@@ -97,9 +93,22 @@ Nodiv has Plots recipes (through RecipesBase, so it does not depend on Plots its
 | `calculate_GND` | `gnd` |
 | `calculate_GND_rms`, `gnd_rms` | `sos_rms` |
 | `calculate_GND_spatial`, `gnd_spatial` | `sos_sd` |
-| `calculate_GND_ses` | `divergence_ses` |
-| `calculate_GND_pval` | `divergence_pval` |
 | `node_based_analysis` | `node_analysis` |
 | `sos_distances(assemblage, tree, nodes)` | `sos_distances(res, nodes)` |
 
 `calculate_GND_rms` and `calculate_GND_spatial` count occupied cells where the null model cannot vary as SOS = 0; `sos_rms` and `sos_sd` leave them out.
+
+## Removed in 0.4
+
+`divergence_ses` and `divergence_pval`, the `ses` and `pval` fields of `NodeMetrics`, `divergent_nodes(res; by=:pval)`, the deprecated `calculate_GND_ses` and `calculate_GND_pval`, and the deprecated 6-argument `NodeMetrics(gnd, rms, sd, ses, pval, sos)` constructor have been removed.
+The swap null model scatters each species' occurrences over the grid, so its draws lack the spatial autocorrelation of real ranges, and a significance test of the whole SOS field against those draws is badly miscalibrated: random splits of a clade, which carry no divergence, came out both "significant" and "significantly less divergent than chance" far more often than their nominal rates.
+The per-cell SOS and the scores built on it (`rms`, `sd`) are unaffected.
+`NodeMetrics` values saved with an earlier version no longer load as `NodeMetrics` directly.
+A file saved with JLD2 converts without rerunning the null model, by dropping the two fields on loading:
+
+```julia
+using JLD2, Nodiv
+JLD2.rconvert(::Type{NodeMetrics}, nt::NamedTuple) =
+    NodeMetrics(nt.nodes, nt.gnd, nt.rms, nt.sd, nt.varying, nt.sos)
+res = load("results.jld2", "res"; typemap=Dict("Nodiv.NodeMetrics" => JLD2.Upgrade(NodeMetrics)))
+```
