@@ -27,7 +27,8 @@ The results carry Monte Carlo noise; pass an `rng` (e.g. `node_metrics(assemblag
 
 - `rms`: **RMS-SOS**, the recommended score (see `sos_rms`).
   The root-mean-square SOS over the cells where the null model varies, in units of null standard deviations: ≈ 1 means no divergence, > 1 means divergence.
-  It is an effect size, so it is stable across replication counts and grid resolutions, and it resolves the strongly divergent nodes that GND compresses.
+  It is an effect size, so it does not depend on the number of null draws, and it resolves the strongly divergent nodes that GND compresses.
+  It does depend on the grain: at a divergent node it grows with cell size, as larger cells hold more species, so compare values across grids with care.
 - `sd`: the standard deviation of the SOS over the same cells, i.e. RMS-SOS without any uniform offset (see `sos_sd`).
 - `gnd`: the original GND of Borregaard et al. (2014), retained for continuity (see `gnd`).
   GND is a logit-mean of per-cell *p*-values rather than an effect size.
@@ -51,7 +52,7 @@ So a clade whose daughters co-occur almost everywhere, and segregate in a few ce
 `sqrt(varying) * rms` gives the RMS-SOS over all occupied cells, with the fixed ones counted as SOS = 0.
 
 GND treats these cells as showing no divergence (a *P* value near 1).
-`sos_distances` correlates SOS maps over the cells where both SOS values are defined, so it leaves them out too.
+With the default `method`, `sos_distances` correlates SOS maps over the cells where both SOS values are defined, so it leaves them out too; `method=:cosine` counts them as SOS = 0.
 
 ## Working with the results
 
@@ -71,8 +72,8 @@ communities = sos_similarity_communities(D, nodes; simthresh=0.7)
 ```
 
 The distance is `sqrt(1 - r^2)`, the sine of the angle between two SOS maps, which `sos_similarity` turns back into `|r|`; `method=:cosine` compares the maps over the union of their cells instead of the cells they share.
-`sos_clusters` cuts a hierarchical clustering where the similarity `|r|` falls below `simcut`; shown, the result lists the clusters of more than one node, and `sos_cluster_sizes` counts them.
-`sos_similarity_communities` is a check on it: the modularity communities of the graph linking nodes with `|r| >= simthresh`.
+`sos_clusters` cuts a hierarchical clustering where the similarity `|r|` (`|cos|` for `method=:cosine`) falls below `simcut`; shown, the result lists the clusters of more than one node, and `sos_cluster_sizes` counts them.
+`sos_similarity_communities` is a check on it: the modularity communities of the graph linking nodes with a similarity of at least `simthresh`.
 Few groups against a background of nodes on their own is a result, not a failure: the divergent nodes are then largely idiosyncratic in where they diverge.
 Set `minoverlap` for each space, as grids of very different numbers of cells need different floors.
 

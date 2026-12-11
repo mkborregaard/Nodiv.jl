@@ -58,10 +58,12 @@ end
     plot_gnd(tree, values::AbstractDict)
 
 Plot per-node values on the tree with Plots, as coloured markers: by default the GND of
-the analysed nodes of `res`. Pass a Dict of node name => value instead, e.g.
-`res.rms` or only the divergent nodes, to show other values or a subset. Nodes with no
-value or a `NaN` get no marker. Draws a fan tree coloured `:YlOrRd` over `(0, 1)`;
-`markersize` sets the size of the shown markers.
+the analysed nodes of `res`. Pass a Dict of node name => value instead, e.g. `res.rms` or
+only the divergent nodes, to show other values or a subset. Nodes with no value or a `NaN`
+get no marker. Draws a fan tree coloured `:YlOrRd` over `clim = (0, 1)`, the range of the
+GND; for other values set `clim` to their range, e.g.
+`plot_gnd(tree, res.rms; clim=(1, 3))`, as RMS-SOS is about 1 or more and would otherwise
+all show at the top of the scale. `markersize` sets the size of the shown markers.
 """
 @userplot Plot_Gnd
 
