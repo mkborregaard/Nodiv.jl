@@ -52,9 +52,11 @@ plot(tyrants, color = cgrad(:Spectral, rev = true))
 ```
 
 Next, we read the phylogeny with Phylo. Nodiv needs the species names on the
-tree to match those in the assemblage. `prune_to_shared!` removes any tips
-without distribution data (here there are none). We also sort the tree, which
-makes it look tidier when plotted.
+tree to match those in the assemblage. `prune_to_shared!` removes the tips of
+the tree that have no distribution data (here there are none). It changes only
+the tree: species in the assemblage that are not on the tree stay in it, and
+the analysis ignores them. We also sort the tree, which makes it look tidier
+when plotted.
 
 ```@example tutorial
 tree = open(parsenewick, joinpath(datadir, "tyrannid_tree.tre"))
@@ -110,7 +112,7 @@ the nodes by GND by default; for RMS-SOS we pass the scores and a colour range
 to match:
 
 ```@example tutorial
-plot_gnd(tree, res.rms; clim = (1, 2), size = (600, 600))
+plot_gnd(tree, res.rms; clim = (0, 2), size = (600, 600))
 ```
 
 ## Mapping a node

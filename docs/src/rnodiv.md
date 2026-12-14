@@ -8,7 +8,7 @@ directly, but the data come from other packages and some defaults differ.
 
 | R nodiv | Nodiv |
 |:--------|:------|
-| `nodiv_data(phylo, commatrix, coords)` | an `Assemblage` from SpatialEcology and a tree from Phylo; [`prune_to_shared!`](@ref) matches them |
+| `nodiv_data(phylo, commatrix, coords)` | an `Assemblage` from SpatialEcology and a tree from Phylo; [`prune_to_shared!`](@ref) removes the tree's tips without data; species without a tip stay in the assemblage, and the analysis ignores them |
 | `Node_analysis(nodiv_data, repeats, method)` | [`node_metrics`](@ref)`(assemblage, tree; nsims)`, or [`node_analysis`](@ref) for only SOS and GND |
 | `GND(nodiv_result, node)` | `res.gnd[node]` |
 | `SOS(nodiv_result, node)` | `res.sos[node]` |

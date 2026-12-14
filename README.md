@@ -37,7 +37,7 @@ prune_to_shared!(tree, assemblage)
 res = node_metrics(assemblage, tree; rng=Xoshiro(1))  # the slow step: run once and save
 
 nodes = divergent_nodes(res)                  # nodes with RMS-SOS above 1.5, in tree order
-plot_gnd(tree, res.rms; clim=(1, 2))          # the scores on the tree
+plot_gnd(tree, res.rms; clim=(0, 3))          # the scores on the tree
 plot_node(assemblage, tree, first(nodes), res) # the SOS map of a node
 ```
 

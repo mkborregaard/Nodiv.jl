@@ -47,15 +47,19 @@ matches a tree read, pruned and sorted in the same way.
 
 The tips must be the species names of the assemblage. `prune_to_shared!`
 removes the tips that are missing from the assemblage (or from any of several
-assemblages), so every species in the tree has data:
+assemblages), so every species in the tree has data. It changes only the tree,
+not the assemblage:
 
 ```@example data
 prune_to_shared!(tree, tyrants)
 nleaves(tree)
 ```
 
-Species in the assemblage that are not in the tree are simply not part of any
-clade.
+Species in the assemblage that are not in the tree stay in the assemblage, but
+they are in no clade, so the analysis ignores them: they count neither in the
+null model nor in the richness of any clade. There is no need to remove them,
+unless you want them out of other summaries of the assemblage, such as its
+total richness.
 
 Which descendant of a node comes first decides the sign of its SOS (see
 [The method](method.md)). Sorting the tree with `sort!` reorders the children

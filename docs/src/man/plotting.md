@@ -43,7 +43,7 @@ other scores:
 
 ```@example plotting
 divergent = divergent_nodes(res; threshold = 1.2)
-plot_gnd(tree, Dict(n => res.rms[n] for n in divergent); clim = (1, 2), markersize = 10,
+plot_gnd(tree, Dict(n => res.rms[n] for n in divergent); clim = (0, 2), markersize = 10,
     size = (600, 600))
 ```
 
