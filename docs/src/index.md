@@ -27,6 +27,7 @@ expected, and per-node scores of how strongly the two clades diverge.
   for species distributions and [Phylo](https://github.com/EcoJulia/Phylo.jl)
   for phylogenies, so any data those packages read can be analysed
 
+[Installation](install.md) shows how to install Julia, VS Code and Nodiv.
 The [Quick start](tutorial.md) is a tutorial that takes you through a full
 analysis of the New World flycatchers (Tyrannidae), one of the datasets of
 the 2014 paper. If you have used the R package, see

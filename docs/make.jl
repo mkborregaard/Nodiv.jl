@@ -10,6 +10,7 @@ makedocs(;
     authors="Michael Krabbe Borregaard",
     pages=[
         "Home" => "index.md",
+        "Installation" => "install.md",
         "Tutorial / Quick start" => "tutorial.md",
         "Manual" => Any[
             "The method" => "man/method.md",

@@ -27,6 +27,8 @@ julia> ]
 pkg> add Nodiv
 ```
 
+New to Julia? The [installation page](https://mkborregaard.github.io/Nodiv.jl/dev/install/) of the documentation shows how to install Julia, set it up in VS Code, and add NodivMakie.
+
 ## Quick example
 
 ```julia
