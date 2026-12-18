@@ -18,12 +18,13 @@ using Random: AbstractRNG, Xoshiro, default_rng, rand!
 using RecipesBase: @recipe, @series, @userplot
 using SparseArrays: nonzeros, nzrange, rowvals, sparse
 using SpatialEcology: Assemblage, matrixrandomizer, nsites, nspecies, occurrences, richness
-using SpatialEcology: speciesnames
+using SpatialEcology: sitenames, speciesnames
 using Statistics: cor, mean, std
 using StatsBase: corspearman, tiedrank
 
 export AbstractNodeResult, NodeAnalysis, NodeMetrics
-export clade_richness, get_clade, nodespecies, prune_to_shared!
+export clade_richness, get_clade, nodesites, nodespecies
+export match_species, match_species!, prune_to_shared!
 export simulate_descendants
 export gnd, sos, sos_rms, sos_sd
 export node_analysis, node_metrics, process_node
