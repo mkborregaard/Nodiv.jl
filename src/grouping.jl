@@ -11,7 +11,8 @@ The result of [`sos_clusters`](@ref). Shown, it lists the clusters of more than 
 - `distances::Matrix{Float64}`: their SOS distance matrix
 - `hclust`: the hierarchical clustering (a `Clustering.Hclust`); `nodes[hclust.order]` is
   the order of the dendrogram's leaves
-- `simcut::Float64`: the similarity `|r|` the dendrogram is cut at
+- `simcut::Float64`: the similarity `|r|` (`|cos|` for `method=:cosine`) the dendrogram is
+  cut at
 - `groups::Dict{String,Int}`: the cluster of every node, numbered as by `Clustering.cutree`
 - `labels::Dict{Int,Int}`: the clusters of more than one node, from their `groups` number to
   a label `1:m` in the order of those numbers. The co-patterned groups, as opposed to the
@@ -30,8 +31,8 @@ end
     sos_clusters(D, nodes; simcut, linkage=:complete) -> SOSClusters
 
 Hierarchical clustering of `nodes` by the SOS distances `D` (from
-[`sos_distances`](@ref)), cut where the similarity `|r|` falls below `simcut`, i.e. at the
-distance `sqrt(1 - simcut^2)`.
+[`sos_distances`](@ref)), cut where the similarity `|r|` (`|cos|` if `D` was computed with
+`method=:cosine`) falls below `simcut`, i.e. at the distance `sqrt(1 - simcut^2)`.
 
 Complete linkage, the default, is the conservative choice: it puts nodes in a cluster only
 if all pairs in it are similar, and does not chain marginal pairs. Genuine groups, if any,
@@ -96,7 +97,8 @@ The result of [`sos_similarity_communities`](@ref). Shown, it lists the communit
 
 # Fields
 - `nodes::Vector{String}`: the nodes of the graph
-- `simthresh::Float64`: the similarity `|r|` at or above which two nodes are linked
+- `simthresh::Float64`: the similarity `|r|` (or `|cos|`) at or above which two nodes are
+  linked
 - `communities::Vector{Vector{String}}`: the communities of more than one node
 - `modularity::Float64`: the modularity Q of the division of the graph into communities
 """
@@ -111,11 +113,10 @@ end
     sos_similarity_communities(D, nodes; simthresh) -> SOSCommunities
 
 Communities of `nodes` in their thresholded similarity graph, a check on
-[`sos_clusters`](@ref). Two nodes are linked when the similarity `|r|` of their SOS maps
-([`sos_similarity`](@ref) of the distances `D` from [`sos_distances`](@ref)) is at least
-`simthresh`. The
-overlap floor is already in `D`: pairs sharing too few cells, or none, are at distance 1, so
-never linked.
+[`sos_clusters`](@ref). Two nodes are linked when the similarity `|r|` (`|cos|` for
+`method=:cosine`) of their SOS maps ([`sos_similarity`](@ref) of the distances `D` from
+[`sos_distances`](@ref)) is at least `simthresh`. The overlap floor is already in `D`: pairs
+sharing too few cells, or none, are at distance 1, so never linked.
 
 The communities are those that maximise the graph's modularity Q, found by greedy
 agglomeration (Clauset, Newman & Moore 2004): groups more densely linked inside than a

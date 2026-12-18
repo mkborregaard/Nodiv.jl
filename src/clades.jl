@@ -55,6 +55,10 @@ clade_richness(assemblage, tree, node) = clade_richness(assemblage, tree)(node)
 
 Remove the tips of `tree` that are missing from any of `assemblages`, so every species in
 the tree has data. Returns the pruned tree.
+
+Only the tree is changed: the assemblages keep their species, also those that are not in
+the tree. The analysis ignores those species, as they are in no clade, so the assemblages
+need not be pruned to match.
 """
 function prune_to_shared!(tree, assemblages...)
     shared = intersect(getleafnames(tree), speciesnames.(assemblages)...)

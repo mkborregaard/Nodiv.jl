@@ -129,9 +129,10 @@ complete-linkage clusters cut at a given `|r|` are the same with either.
   alternative below.
 - `overlapweight::Bool=false`: the retained alternative, `D = sqrt(1 - (O * |r|)^2)`, with
   `O` the Sørensen index of the two nodes' occupied cells, so a high correlation over a
-  small shared range does not read as full similarity. Occupancy is derived from
-  `assemblage` and `tree` (or given as an `occupied` matrix, one column per node) and
-  enters only here, never the choice of cells for the correlation.
+  small shared range does not read as full similarity. For a result or Dict, occupancy is
+  derived from `assemblage` and `tree`; for SOS vectors, give it as an `occupied` matrix,
+  one column per node. It enters only here, never the choice of cells for the
+  correlation.
 
 # `method = :cosine`
 The similarity is then `|cos|`, the uncentred correlation of the two maps over all cells,

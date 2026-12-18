@@ -62,7 +62,9 @@ RMS-SOS, the recommended divergence score: the root-mean-square [`sos`](@ref) ov
 cells where the null model varies, from a simulation matrix or from SOS values (e.g. a
 cached `res.sos[node]`). As each SOS is standardised, it is about 1 without divergence and
 larger with it, in units of null standard deviations, and it does not depend on `nsims`.
-Cells without an SOS (`NaN`) are left out; `NaN` if there are none.
+It does depend on the grain: at a divergent node it grows with cell size, as larger cells
+hold more species, so compare values across grids with care. Cells without an SOS (`NaN`)
+are left out; `NaN` if there are none.
 
 The cells left out include occupied cells where the null model cannot vary, such as
 cells holding every species of the parent clade. Where such cells are much of a clade's

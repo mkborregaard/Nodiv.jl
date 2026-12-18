@@ -6,9 +6,27 @@
 Plot a node with Plots, in a 2 x 2 grid: the richness of its clade (top left), its SOS
 map (top right), and the richness of its two descendant clades (bottom row). `res` is the
 result of [`node_metrics`](@ref) or [`node_analysis`](@ref), or the node's SOS vector;
-nothing is recomputed.
+nothing is recomputed. The richness maps are coloured with the reversed `:Spectral`
+gradient (rich cells red), which `seriescolor` overrides; the SOS map with `:RdYlBu` over
+`clim = (-8, 8)`, the first descendant blue.
 """
 @userplot Plot_Node
+
+# The ColorBrewer Spectral gradient, reversed so that rich cells are red. Given as colours,
+# as `cgrad` is in Plots and Nodiv depends only on RecipesBase.
+const _richness_gradient = [
+    "#5e4fa2",
+    "#3288bd",
+    "#66c2a5",
+    "#abdda4",
+    "#e6f598",
+    "#ffffbf",
+    "#fee08b",
+    "#fdae61",
+    "#f46d43",
+    "#d53e4f",
+    "#9e0142",
+]
 
 @recipe function f(pn::Plot_Node)
     assemblage, tree, node = pn.args[1:3]
@@ -28,6 +46,7 @@ nothing is recomputed.
 
     layout := (2, 2)
     size --> (900, 800)
+    seriescolor --> _richness_gradient
 
     @series begin              # top-left: parent clade
         subplot := 1
@@ -58,10 +77,12 @@ end
     plot_gnd(tree, values::AbstractDict)
 
 Plot per-node values on the tree with Plots, as coloured markers: by default the GND of
-the analysed nodes of `res`. Pass a Dict of node name => value instead, e.g.
-`res.rms` or only the divergent nodes, to show other values or a subset. Nodes with no
-value or a `NaN` get no marker. Draws a fan tree coloured `:YlOrRd` over `(0, 1)`;
-`markersize` sets the size of the shown markers.
+the analysed nodes of `res`. Pass a Dict of node name => value instead, e.g. `res.rms` or
+only the divergent nodes, to show other values or a subset. Nodes with no value or a `NaN`
+get no marker. Draws a fan tree coloured `:YlOrRd` over `clim = (0, 1)`, the range of the
+GND; for other values set `clim` to their range, e.g.
+`plot_gnd(tree, res.rms; clim=(0, 3))`, as RMS-SOS is about 1 without divergence and
+larger with it, so it would otherwise mostly show at the top of the scale. `markersize` sets the size of the shown markers.
 """
 @userplot Plot_Gnd
 
