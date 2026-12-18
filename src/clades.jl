@@ -61,3 +61,36 @@ function prune_to_shared!(tree, assemblages...)
     keeptips!(tree, shared)
     return tree
 end
+
+"""
+    match_species!(tree, assemblage) -> (tree, assemblage)
+
+Reduce `tree` and `assemblage` to the species they share, with the species of the
+assemblage in the order of the tips on the tree (a preorder traversal, the order they are
+plotted in). `tree` is pruned in place, as by [`prune_to_shared!`](@ref); `assemblage` is
+not changed, but returned as a new one:
+
+    tree, assemblage = match_species!(tree, assemblage)
+
+Every site is kept, also one left without species, so per-site values still match. The
+analysis looks species up by name, so it gives the same result for the assemblage as it
+was; this is for work on the assemblage as a whole, such as a richness map of the species
+in the tree, or a species x site matrix drawn beside it. Reordering the tree afterwards
+(e.g. with `sort!`) does not reorder the assemblage, so do that first.
+
+[`match_species`](@ref) does the same without changing `tree`.
+"""
+function match_species!(tree, assemblage)
+    prune_to_shared!(tree, assemblage)
+    return tree, copy(view(assemblage; species=getleafnames(tree, preorder)))
+end
+
+"""
+    match_species(tree, assemblage) -> (tree, assemblage)
+
+As [`match_species!`](@ref), but neither `tree` nor `assemblage` is changed: a pruned copy
+of `tree` and a new assemblage are returned.
+
+    matched_tree, matched_assemblage = match_species(tree, assemblage)
+"""
+match_species(tree, assemblage) = match_species!(deepcopy(tree), assemblage)

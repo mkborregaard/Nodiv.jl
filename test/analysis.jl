@@ -126,6 +126,51 @@ end
     @test sort(getleafnames(tree)) == string.('a':'l')
 end
 
+@testset "match_species!" begin
+    full, _ = toy_data()
+    addtraits!(full, collect(1:12), :number)
+    # tips z and m have no data, and species a is not in the tree
+    tree = parsenewick("(" * chop(replace(TOY_NEWICK, "a:1" => "z:1")) * ":1,m:1)top;")
+    part = view(full; species=string.('l':-1:'a'))
+    matched = match_species!(tree, part)
+    @test matched[1] === tree
+    asm = matched[2]
+    tips = getleafnames(tree, preorder)
+    @test sort(tips) == string.('b':'l')
+    @test tips != sort(tips)  # so the order below is the tree's, not the assemblage's
+    @test asm isa Assemblage
+    @test speciesnames(asm) == tips
+    # occurrences and traits follow their species, and every site is kept
+    rows = indexin(tips, speciesnames(full))
+    @test occurrences(asm) == occurrences(full)[rows, :]
+    @test asm[:number] == rows
+    @test sitenames(asm) == sitenames(full)
+    # the input is unchanged
+    @test speciesnames(part) == string.('l':-1:'a')
+
+    # match_species changes neither input, and matches as match_species! does
+    original = parsenewick("(" * chop(replace(TOY_NEWICK, "a:1" => "z:1")) * ":1,m:1)top;")
+    leaves = getleafnames(original, preorder)
+    newtree, newasm = match_species(original, part)
+    @test newtree !== original
+    @test getleafnames(original, preorder) == leaves
+    @test getleafnames(newtree, preorder) == tips
+    @test speciesnames(newasm) == tips
+    @test occurrences(newasm) == occurrences(asm)
+    @test speciesnames(part) == string.('l':-1:'a')
+
+    # the order of the species does not affect the analysis
+    assemblage, tree = toy_data()
+    before = node_metrics(assemblage, tree; nsims=30, rng=Xoshiro(11))
+    tree, reordered = match_species!(tree, assemblage)
+    @test speciesnames(reordered) != speciesnames(assemblage)
+    after = node_metrics(reordered, tree; nsims=30, rng=Xoshiro(11))
+    @test after.nodes == before.nodes
+    for field in (:gnd, :rms, :sd, :varying, :sos)
+        @test isequal(getfield(after, field), getfield(before, field))
+    end
+end
+
 @testset "reproducible with an rng" begin
     assemblage, tree = toy_data()
     a = node_metrics(assemblage, tree; nsims=30, rng=Xoshiro(11))
