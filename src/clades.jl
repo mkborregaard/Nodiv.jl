@@ -18,6 +18,19 @@ A view of `assemblage` with only the species descending from `node`.
 get_clade(assemblage, tree, node) = view(assemblage; species=nodespecies(tree, node))
 
 """
+    nodesites(assemblage, tree, node) -> Vector{String}
+
+The names of the sites of `assemblage` where any species descending from `node` occurs (or
+the species itself, if `node` is a tip), in the order of the sites in `assemblage`. For
+their positions instead, e.g. to index an SOS map, use
+`findall(>(0), clade_richness(assemblage, tree, node))`.
+"""
+function nodesites(assemblage, tree, node)
+    occupied = richness(get_clade(assemblage, tree, node)) .> 0
+    return String[String(site) for site in sitenames(assemblage)[occupied]]
+end
+
+"""
     clade_richness(assemblage, tree) -> Function
     clade_richness(assemblage, tree, node) -> Vector{Int}
 

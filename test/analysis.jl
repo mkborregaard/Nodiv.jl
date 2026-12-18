@@ -118,6 +118,21 @@ end
     @test clade_richness(part, tree, "root") == richness(get_clade(assemblage, tree, "X"))
 end
 
+@testset "nodesites" begin
+    assemblage, tree = toy_data()
+    sites = sitenames(assemblage)
+    for node in ["root", "X", "Y", "Node 3", "a"]
+        occupied = richness(get_clade(assemblage, tree, node)) .> 0
+        @test nodesites(assemblage, tree, node) == sites[occupied]
+        @test nodesites(assemblage, tree, node) ==
+            sites[findall(>(0), clade_richness(assemblage, tree, node))]
+    end
+    @test nodesites(assemblage, tree, "root") == ["s$i" for i in 1:29]  # site 30 is empty
+    @test nodesites(assemblage, tree, "a") ==
+        sites[findall(>(0), occurrences(assemblage)[1, :])]
+    @test nodesites(assemblage, tree, "a") isa Vector{String}
+end
+
 @testset "prune_to_shared!" begin
     assemblage, _ = toy_data()
     tree = parsenewick("(" * chop(TOY_NEWICK) * ":1,m:1)top;")
