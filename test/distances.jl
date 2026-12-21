@@ -87,6 +87,30 @@ end
     @test minimum(eigvals(Symmetric(-J * (Dc .^ 2) * J / 2))) > -1e-10
 end
 
+@testset "sos_distances minshare" begin
+    rng = Xoshiro(4)
+    a = randn(rng, 100)
+    # wide covers all 100 cells; small 20 of them; edge 40, of which it shares 10 with small
+    wide = a .+ 0.1 .* randn(rng, 100)
+    small = [i <= 20 ? a[i] + 0.1 * randn(rng) : NaN for i in 1:100]
+    edge = [11 <= i <= 50 ? a[i] + 0.1 * randn(rng) : NaN for i in 1:100]
+    maps = [wide, small, edge]
+    D0 = sos_distances(maps)
+    @test D0 == sos_distances(maps; minshare=0)
+    @test all(<(0.5), D0[i, j] for i in 1:3 for j in 1:3)
+    # small shares 10 of its 20 cells with edge: half its range
+    @test sos_distances(maps; minshare=0.5) == D0
+    D = sos_distances(maps; minshare=0.6)
+    @test D[2, 3] == D[3, 2] == 1
+    @test D[1, 2] == D0[1, 2] && D[1, 3] == D0[1, 3]  # nested in wide: share 1
+    # Every method, and a map with no SOS is unrelated to all
+    @test sos_distances(maps; method=:cosine, minshare=0.6)[2, 3] == 1
+    @test sos_distances([fill(NaN, 100), a]; minshare=0.5)[1, 2] == 1
+    @test Nodiv._shared_shares(reduce(hcat, maps))[2, 3] ≈ 0.5
+    @test_throws ArgumentError sos_distances(maps; minshare=1.5)
+    @test_throws ArgumentError sos_distances(maps; minshare=-0.1)
+end
+
 @testset "sos_distances on an analysis result" begin
     assemblage, tree = toy_data()
     res = node_metrics(assemblage, tree; nsims=99)

@@ -86,6 +86,139 @@ end
     @test sos_cluster_sizes(alone).nsingletons == 7
 end
 
+# A rogue node: x, with a small range, correlates well with the a nodes but not with the
+# b nodes, which correlate well with the a nodes. Complete linkage pairs x with the a nodes
+# first, and x then keeps the a and b nodes apart.
+function rogue_sos()
+    rng = Xoshiro(11)
+    n = 200
+    p, q = randn(rng, n), 2 .* randn(rng, n)
+    inq = (1:n) .<= 30
+    sos = Dict{String,Vector{Float64}}()
+    for k in 1:3
+        sos["a$k"] = p .+ q .* inq .+ 0.2 .* randn(rng, n)
+    end
+    for k in 1:2
+        sos["b$k"] = p .+ 0.2 .* randn(rng, n)
+    end
+    sos["x"] = [i <= 30 ? q[i] + 0.2 * randn(rng) : NaN for i in 1:n]
+    return sos, ["a1", "a2", "a3", "b1", "b2", "x"]
+end
+
+# A nested split: g covers all cells, r1 and r2 the first 60 of them, where all three share
+# a pattern. With `second_global`, a second node g2 like g.
+function nested_sos(; second_global=false)
+    rng = Xoshiro(3)
+    n = 200
+    p = randn(rng, n)
+    regional = (1:n) .<= 60
+    sos = Dict{String,Vector{Float64}}()
+    sos["g"] = p .+ 0.2 .* randn(rng, n)
+    second_global && (sos["g2"] = p .+ 0.2 .* randn(rng, n))
+    for k in 1:2
+        sos["r$k"] = [regional[i] ? p[i] + 0.2 * randn(rng) : NaN for i in 1:n]
+    end
+    return sos, sort(collect(keys(sos)))
+end
+
+members(c) = Set(Set(m) for m in values(sos_cluster_sizes(c).members))
+
+@testset "sos_clusters from SOS maps" begin
+    # The defaults are complete linkage on the distances of `sos_distances`
+    sos, nodes = rogue_sos()
+    c0 = sos_clusters(sos, nodes; simcut=0.6)
+    D = sos_distances(sos, nodes)
+    @test c0.distances == D
+    @test c0.groups == sos_clusters(D, nodes; simcut=0.6).groups
+    @test c0.hclust !== nothing
+    @test c0.order == c0.hclust.order
+    @test c0.mincoverage == 0 && !c0.refined
+
+    # The rogue node keeps the a and b nodes apart under complete linkage; refinement
+    # ejects it (it has the smallest range) and merges them
+    @test members(c0) == Set([Set(["a1", "a2", "a3", "x"]), Set(["b1", "b2"])])
+    cr = sos_clusters(sos, nodes; simcut=0.6, refine=true)
+    @test members(cr) == Set([Set(["a1", "a2", "a3", "b1", "b2"])])
+    @test cr.hclust === nothing
+    @test cr.refined
+    @test sort(cr.order) == 1:6
+    shown = sprint(show, MIME("text/plain"), cr)
+    @test startswith(
+        shown, "SOSClusters of 6 nodes, cut at |r| >= 0.6, refined: 2 clusters"
+    )
+    # From an analysis result too
+    assemblage, tree = toy_data()
+    res = node_metrics(assemblage, tree; nsims=99)
+    kw = (; simcut=0.5, minoverlap=2, mincoverage=0.5, refine=true)
+    @test sos_clusters(res, TOY_ANALYSABLE; kw...).groups ==
+        sos_clusters(res.sos, TOY_ANALYSABLE; kw...).groups
+
+    # Coverage is one-sided: the regional nodes are covered by g, but most of g's SOS
+    # mass lies where neither has an SOS
+    sos, nodes = nested_sos()
+    @test members(sos_clusters(sos, nodes; simcut=0.6)) == Set([Set(nodes)])
+    cc = sos_clusters(sos, nodes; simcut=0.6, mincoverage=0.5)
+    @test members(cc) == Set([Set(["r1", "r2"])])
+    @test cc.hclust === nothing
+    @test cc.mincoverage == 0.5
+    @test occursin("coverage >= 0.5", sprint(show, MIME("text/plain"), cc))
+    # A second global node covers g, and the regional nodes stay nested in the cluster
+    sos2, nodes2 = nested_sos(; second_global=true)
+    @test members(sos_clusters(sos2, nodes2; simcut=0.6, mincoverage=0.5)) ==
+        Set([Set(nodes2)])
+
+    # The overlap floor: x shares all of its own range with every other node, so it
+    # passes even a floor of 1
+    sos, nodes = rogue_sos()
+    @test sos_clusters(sos, nodes; simcut=0.6, minshare=1).groups == c0.groups
+
+    @test_throws ArgumentError sos_clusters(sos, nodes; simcut=0.6, mincoverage=1.5)
+    @test_throws ArgumentError sos_clusters(sos, nodes; simcut=0.6, maxmoves=-1)
+    @test_throws ArgumentError sos_clusters(D[1:5, 1:5], nodes; simcut=0.6)
+end
+
+@testset "sos_clusters rules hold" begin
+    # Patterns made from a few shared ones, with random ranges: every cluster keeps every
+    # pair above the cut and every member's coverage, and no two clusters would form a
+    # valid one
+    rng = Xoshiro(7)
+    ncells, nnodes = 300, 40
+    bases = [randn(rng, ncells) for _ in 1:4]
+    sos = Dict{String,Vector{Float64}}()
+    for k in 1:nnodes
+        lo = rand(rng, 1:150)
+        hi = rand(rng, (lo + 30):ncells)
+        x = rand(rng, (-1, 1)) .* bases[rand(rng, 1:4)] .+ 0.5 .* randn(rng, ncells)
+        sos["n$k"] = [lo <= i <= hi ? x[i] : NaN for i in 1:ncells]
+    end
+    nodes = ["n$k" for k in 1:nnodes]
+    simcut, mincoverage = 0.6, 0.5
+    c = sos_clusters(sos, nodes; simcut, minshare=0.5, mincoverage, refine=true)
+    sosmat = reduce(hcat, sos[n] for n in nodes)
+    rules = Nodiv._ClusterRules(c.distances, sosmat, Nodiv._sos_distance(simcut), 0.5)
+    cl = [findall(n -> c.groups[n] == g, nodes) for g in unique(values(c.groups))]
+    @test sort(reduce(vcat, cl)) == 1:nnodes
+    @test all(Nodiv._is_valid(rules, k) for k in cl)
+    @test !any(
+        Nodiv._is_valid(rules, vcat(cl[i], cl[j])) for i in eachindex(cl) for
+        j in (i + 1):length(cl)
+    )
+    @test length(c.labels) >= 2
+    # Every cluster is contiguous in the display order
+    pos = invperm(c.order)
+    @test all(k -> maximum(pos[k]) - minimum(pos[k]) == length(k) - 1, cl)
+    # Clusters numbered in the order of their first node
+    firsts = [minimum(findall(n -> c.groups[n] == g, nodes)) for g in 1:length(cl)]
+    @test issorted(firsts)
+
+    # Without a coverage rule, the agglomeration over valid merges is complete linkage
+    rules0 = Nodiv._ClusterRules(c.distances, sosmat, Nodiv._sos_distance(simcut), 0.0)
+    plain = sos_clusters(c.distances, nodes; simcut)
+    @test Set(Set.(Nodiv._agglomerate(rules0))) == Set(
+        Set(findall(n -> plain.groups[n] == g, nodes)) for g in unique(values(plain.groups))
+    )
+end
+
 @testset "sos_similarity_communities" begin
     D, nodes = grouped_sos()
     c = sos_similarity_communities(D, nodes; simthresh=0.7)

@@ -58,9 +58,14 @@ For each group:
    eigenvector of their matrix of signed similarities `r` (with the `method` and
    `minoverlap` of [`sos_distances`](@ref); pass the ones the clusters were made with).
    Every oriented pair must then correlate positively, or an `ArgumentError` is thrown.
-   For a cluster from [`sos_clusters`](@ref) cut at `simcut > 0.5` this always holds, as
-   two maps that each correlate at `r ≥ s > 0.5` with a third cannot correlate negatively
-   with each other at `|r| ≥ s`.
+   When every pair's similarity is taken over the same cells (`method = :cosine`, or
+   members with an SOS in the same cells), a group in which every pair has `|r| ≥ s > 0.5`
+   always has such an orientation: two maps that each correlate at `r ≥ s` with a third
+   cannot correlate at `r ≤ -s` with each other. With correlations, each pair is compared
+   only over the cells both members have an SOS in, and that no longer holds: three
+   regional maps can each correlate strongly over a different small overlap with signs
+   that no orientation reconciles. The overlap floor of [`sos_distances`](@ref)
+   (`minshare`) makes this unlikely, not impossible.
 2. **Labelling.** The signs are then all flipped, if needed, so that the first member
    keeps its own: for clusters, the first in the order of `clusters.nodes`, which is tree
    order, the most basal member, when the nodes come from [`divergent_nodes`](@ref).
@@ -188,8 +193,10 @@ function _orientation(sosmat, nodes, method, minoverlap)
             msg =
                 "the SOS maps of $(nodes[i]) and $(nodes[j]) do not correlate positively " *
                 "once the group is oriented (r = $(round(signs[i] * signs[j] * R[i, j]; digits=3))), " *
-                "so the group has no consistent orientation; clusters cut at |r| > 0.5 " *
-                "always have one"
+                "so the group has no consistent orientation. A group whose pairs all " *
+                "have |r| > 0.5 is sure to have one only if every pair is compared over " *
+                "the same cells (as with method = :cosine); correlations compare each " *
+                "pair over the cells both have an SOS in"
             throw(ArgumentError(msg))
         end
     end
